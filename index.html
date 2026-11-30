@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Position Size Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading desk tool, calm and exact; numbers first, no hype.
+   IDEA: an order ticket: you fill the slip, the desk stamps the size.
+   PICTURE: the live result slip, big position size, plus a price ladder of SL / entry / TP / liquidation.
+   COLOUR and TYPE: stone ground, white panels, black ink, brick accent for risk; Schibsted Grotesk.
+   LAYOUT: inputs column left, result slip right; stacks below 760px (result first under title). */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(rgba(255,255,255,.9),rgba(34,31,28,.9));--ink:light-dark(#141210,#f1ede7);
+--mute:light-dark(#6b655d,#a39b90);--line:light-dark(#d6d1c9,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);
+--gain:light-dark(#1f6b45,#5fcf95);--field:light-dark(#f6f4f1,#1b1916)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{position:relative;z-index:1;padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.wm{position:fixed;inset:-50%;z-index:0;pointer-events:none;transform:rotate(-24deg);display:flex;flex-wrap:wrap;gap:34px 70px;align-content:flex-start;font-weight:800;font-size:44px;line-height:1;color:var(--ink);opacity:.05;user-select:none;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:800;font-size:18px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:var(--brick);color:#fff;display:grid;place-items:center;font-size:17px}
+.brand small{font-weight:500;color:var(--mute);font-size:14px}
+.psych{margin-top:16px;padding:14px 16px;border:1px dashed var(--line);border-radius:10px}
+.psych h2{font-size:15px;margin:0 0 8px}
+.psych ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.psych li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.psych input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--brick);flex:none}
+.psych .ok{margin-top:10px;font-size:14px;font-weight:700;color:var(--gain)}
+.psych .ok[hidden]{display:none}
+footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.social{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.social span{font-size:14px;color:var(--mute);margin-right:4px}
+.social a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;font:700 14px inherit;font-family:inherit;text-decoration:none;color:#fff}
+.social a.li{background:#0a66c2}.social a.fb{background:#1877f2}
+.social a:hover{filter:brightness(1.1)}.social a:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--mute);margin:0 0 12px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+label{display:block;font-weight:500;font-size:14px;margin:0 0 6px}
+.f{margin-bottom:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+.inp{position:relative}
+.inp input{width:100%;height:48px;font:500 17px/1 inherit;font-family:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 54px 0 14px;font-variant-numeric:tabular-nums}
+.inp input:only-child{padding-right:14px}
+.inp span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px;pointer-events:none}
+input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button,.btn{font:500 14px inherit;font-family:inherit;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.side button{font:700 16px inherit;font-family:inherit;min-height:48px;border:0;background:var(--field);color:var(--mute);cursor:pointer}
+.side button[aria-pressed=true][data-s=long]{background:var(--gain);color:#fff}
+.side button[aria-pressed=true][data-s=short]{background:var(--brick);color:#fff}
+.mode button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+.mode{margin-bottom:10px}
+.sel{width:100%;height:48px;font:500 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.sel:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+[hidden]{display:none!important}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.slip{position:sticky;top:16px}
+.dir{display:inline-block;font-weight:700;font-size:14px;padding:4px 12px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.dir.short{background:var(--brick);color:#fff}
+.big{font-size:clamp(36px,6vw,60px);font-weight:800;line-height:1;margin:14px 0 4px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--mute);margin:0 0 18px}
+.toplabel{margin-top:14px;font-size:14px;font-weight:500;color:var(--mute)}
+.toplabel+.big{margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+.stat{padding:12px 0;border-bottom:1px solid var(--line)}
+.stat:nth-child(odd){padding-right:14px}.stat:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}
+.stat b{display:block;font-size:20px;white-space:nowrap}
+.stat small{color:var(--mute);font-size:13px}
+.risk b{color:var(--brick)}.gain b{color:var(--gain)}
+.ladder{position:relative;height:86px;margin:26px 4px 6px}
+.track{position:absolute;left:0;right:0;top:40px;height:8px;border-radius:4px;background:var(--line)}
+.seg{position:absolute;top:40px;height:8px}
+.mk{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:13px;line-height:1.2;white-space:nowrap}
+.mk i{display:block;width:2px;height:26px;margin:4px auto 0;background:currentColor}
+.mk.low{top:auto;bottom:0}.mk.low i{margin:0 auto 4px}
+.warn{margin-top:14px;padding:12px 14px;border-radius:10px;background:light-dark(#fbe9e5,#3a1f19);color:var(--ink);font-size:14px;border-left:4px solid var(--brick)}
+.warn:empty{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.how{margin-top:28px;color:var(--mute);font-size:14px;max-width:80ch}
+.how summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px}
+.how code{background:var(--panel);padding:1px 5px;border-radius:4px}
+
+/* Header: intro + quote card */
+.head{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:22px}
+.brand small{font-weight:500;color:var(--mute);font-size:14px;padding-left:10px;margin-left:2px;border-left:1px solid var(--line)}
+.privacy{display:flex;gap:12px;align-items:center;margin-top:14px;padding:10px 16px 10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);max-width:640px;font-size:14px;line-height:1.4}
+.privacy svg{width:30px;height:30px;flex:none;color:var(--gain)}
+.privacy strong{display:block;font-size:14px;color:var(--gain)}
+.privacy span{color:var(--mute)}
+.quote{position:relative;margin:0;padding:22px 24px 16px 26px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:14px;overflow:hidden;min-height:150px}
+.quote::after{content:"";position:absolute;right:-40px;bottom:-60px;width:180px;height:180px;border-radius:50%;background:var(--brick);opacity:.18}
+.qmark{position:absolute;top:4px;left:20px;font-size:84px;line-height:1;font-weight:800;color:var(--brick);opacity:.9}
+.quote blockquote{position:relative;z-index:1;flex:1;display:flex;align-items:center;margin:30px 0 0;font-size:clamp(18px,1.6vw,22px);line-height:1.3;font-weight:700;letter-spacing:-.005em;text-wrap:balance}
+.quote figcaption{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid color-mix(in srgb,var(--bg) 18%,transparent);padding-top:10px}
+.quote cite{font-style:normal;font-size:14px;opacity:.75}
+.qnav{display:flex;align-items:center;gap:6px}
+.qcount{font-size:13px;opacity:.6;margin-right:4px;font-variant-numeric:tabular-nums}
+.qbtn{width:36px;height:36px;border-radius:50%;border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);background:transparent;color:var(--bg);font:700 20px/1 inherit;font-family:inherit;cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
+.qbtn:hover{background:color-mix(in srgb,var(--bg) 12%,transparent)}
+.qbtn:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.fade{animation:qfade .45s ease}
+@keyframes qfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}}
+@media(min-width:900px){.head{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:stretch}}
+@media(min-width:1100px){.head{margin-bottom:14px}.privacy{margin-top:10px;padding-block:8px}.quote{min-height:0;padding-top:18px}}
+/* Wide screens: everything in one view */
+@media(min-width:1100px){
+  .band{max-width:1680px;padding:14px 28px 20px}
+  .brand{margin-bottom:8px}
+  h1{font-size:34px}
+  .lede{margin-bottom:8px}
+  .grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1.45fr) minmax(0,.75fr);gap:16px}
+  .toggles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+  .toggles .side{margin:0}
+  .side button{font-size:14px}
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stat,.stat:nth-child(odd),.stat:nth-child(even){padding:9px 12px 9px 0;border-left:0}
+  .stat:not(:nth-child(4n+1)){padding-left:12px;border-left:1px solid var(--line)}
+  .stat small{font-size:12.5px}
+  .sub{margin-bottom:12px}
+  .head h1{font-size:32px;margin-bottom:4px}
+  .lede{font-size:15px;max-width:none}
+  .panel{padding:18px 20px}
+  #form{column-count:2;column-gap:16px}
+  #form>.toggles,#form>.acts,#cfdTop{column-span:all}
+  #form .f,#form .row2,#form .side{break-inside:avoid}
+  .f{margin-bottom:12px}
+  .inp input,.sel{height:42px}
+  .inp input{padding:0 40px 0 10px;font-size:15px}.inp span{right:9px;font-size:12.5px}
+  .inp input:only-child{padding-right:10px}
+  #form .row2{gap:8px}
+  .side button{min-height:42px}
+  .big{font-size:42px;margin-top:6px}
+  .toplabel{margin-top:10px}
+  .ladder{height:78px}
+  .stat{padding:9px 0}
+  .stat b{font-size:18px}
+  .ladder{margin-top:18px}
+  .aside .psych{margin-top:0;border:0;padding:0}
+  .aside{position:sticky;top:16px}
+}
+@media(min-width:1100px) and (max-width:1499px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,.7fr)}.stat small{font-size:12px}.stat b{font-size:16.5px}}
+@media(min-width:760px) and (max-width:1099px){.aside{grid-column:1/-1}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.slip{position:static;order:-1}}
+@media(max-width:420px){.row2{grid-template-columns:minmax(0,1fr)}.stat b{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){.big{transition:color .2s}}
+</style>
+</head>
+<body>
+<div class="wm" id="wm" aria-hidden="true"></div>
+<main class="band">
+  <header class="head">
+    <div class="intro">
+      <div class="brand"><span class="logo">R</span>Risk Desk <small>Plan the trade, trade the plan</small></div>
+      <h1>Position size calculator</h1>
+      <p class="lede">Size every trade from your technical stop loss so a loss costs only the risk you chose, costs included. For crypto perps, CFDs and forex.</p>
+      <div class="privacy" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor" opacity=".16"/><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><strong>Privacy note</strong><span>Nothing is saved or sent. Everything runs in your browser and clears when you close or refresh the page.</span></div>
+      </div>
+    </div>
+    <figure class="quote" aria-live="polite">
+      <span class="qmark" aria-hidden="true">“</span>
+      <blockquote id="qText"></blockquote>
+      <figcaption>
+        <cite id="qBy"></cite>
+        <span class="qnav">
+          <span class="qcount" id="qCount"></span>
+          <button type="button" class="qbtn" id="qPrev" aria-label="Previous quote">‹</button>
+          <button type="button" class="qbtn" id="qNext" aria-label="Next quote">›</button>
+        </span>
+      </figcaption>
+    </figure>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="form" autocomplete="off">
+      <div class="toggles">
+      <div class="side mode" id="mode" role="group" aria-label="Market type">
+        <button type="button" data-m="crypto" aria-pressed="true">Crypto</button>
+        <button type="button" data-m="cfd" aria-pressed="false">CFD / FX</button>
+      </div>
+      <div class="side" id="side" role="group" aria-label="Trade direction">
+        <button type="button" data-s="long" aria-pressed="true">Long ▲</button>
+        <button type="button" data-s="short" aria-pressed="false">Short ▼</button>
+      </div>
+      </div>
+      <div id="cfdTop" hidden>
+        <div class="row2">
+          <div class="f">
+            <label for="inst">Instrument type</label>
+            <select id="inst" class="sel">
+              <option value="fx">Forex (xxx/USD, e.g. EUR/USD)</option>
+              <option value="jpy">Forex JPY pair (e.g. USD/JPY)</option>
+              <option value="gold">Gold (XAU/USD)</option>
+              <option value="index">Index (US30, NAS100)</option>
+              <option value="oil">Oil (WTI, Brent)</option>
+              <option value="stock">Stock CFD</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="f">
+            <label for="acct">Account currency</label>
+            <div class="inp"><input id="acct" type="text" maxlength="5" autocapitalize="characters"></div>
+          </div>
+        </div>
+      </div>
+      <div class="f">
+        <label for="capital">Capital</label>
+        <div class="inp"><input id="capital" type="number" inputmode="decimal" min="0" step="any"><span class="cur">USDT</span></div>
+      </div>
+      <div class="f">
+        <label for="riskPct">Risk per trade</label>
+        <div class="inp"><input id="riskPct" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div>
+        <div class="chips" id="riskChips"></div>
+      </div>
+      <div class="row2">
+        <div class="f">
+          <label for="entry">Entry price</label>
+          <div class="inp"><input id="entry" type="number" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="f">
+          <label for="stop" title="Technical stop loss">Stop loss</label>
+          <div class="inp"><input id="stop" type="number" inputmode="decimal" min="0" step="any"></div>
+        </div>
+      </div>
+      <div class="f">
+        <label for="lev">Leverage</label>
+        <div class="inp"><input id="lev" type="number" inputmode="decimal" min="1" step="any"><span>×</span></div>
+        <div class="chips" id="levChips"></div>
+        <div class="hint" id="levHint" hidden></div>
+      </div>
+      <div class="f">
+        <label for="tp">Take profit <span style="color:var(--mute);font-weight:400">(optional)</span></label>
+        <div class="inp"><input id="tp" type="number" inputmode="decimal" min="0" step="any"></div>
+      </div>
+      <div id="cryptoBox">
+        <div class="f">
+          <label for="fee">Fee per side</label>
+          <div class="inp"><input id="fee" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div>
+          <div class="hint">Typical taker fee ≈ 0.05%</div>
+        </div>
+      </div>
+      <div id="cfdBox" hidden>
+        <div class="row2">
+          <div class="f">
+            <label for="cs">Contract size / lot</label>
+            <div class="inp"><input id="cs" type="number" inputmode="decimal" min="0" step="any"></div>
+          </div>
+          <div class="f">
+            <label for="pip">Pip size</label>
+            <div class="inp"><input id="pip" type="number" inputmode="decimal" min="0" step="any"></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="f">
+            <label for="spread">Spread</label>
+            <div class="inp"><input id="spread" type="number" inputmode="decimal" min="0" step="any"><span>pips</span></div>
+          </div>
+          <div class="f">
+            <label for="comm">Commission / lot</label>
+            <div class="inp"><input id="comm" type="number" inputmode="decimal" min="0" step="any"><span class="cur">USD</span></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="f">
+            <label for="step">Lot step</label>
+            <div class="inp"><input id="step" type="number" inputmode="decimal" min="0" step="any"><span>lot</span></div>
+          </div>
+          <div class="f">
+            <label for="so">Stop-out level</label>
+            <div class="inp"><input id="so" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div>
+          </div>
+        </div>
+        <div class="f">
+          <label for="rateMode">Price currency vs account currency</label>
+          <select id="rateMode" class="sel">
+            <option value="same">Price is in my account currency (e.g. EUR/USD on a USD account)</option>
+            <option value="inv">My account currency is the base (e.g. USD/JPY on a USD account)</option>
+            <option value="custom">Other: enter a conversion rate</option>
+          </select>
+          <div class="inp" id="rateWrap" hidden style="margin-top:8px"><input id="rate" type="number" inputmode="decimal" min="0" step="any" aria-label="Conversion rate"><span>rate</span></div>
+          <div class="hint" id="rateHint">1 unit of the price currency = 1 account currency.</div>
+        </div>
+        <div class="hint">Commission is per lot, round trip. Check contract size, pip size and stop-out in your broker's contract specs.</div>
+      </div>
+      <div class="acts">
+        <button type="button" class="btn" id="reset">Clear</button>
+        <button type="button" class="btn" id="sample">Sample long</button>
+        <button type="button" class="btn" id="sampleS">Sample short</button>
+      </div>
+    </form>
+
+    <section class="panel slip" aria-live="polite">
+      <span class="dir" id="dir">Long</span>
+      <div class="toplabel">Margin required · your money to open</div>
+      <div class="big" id="qty">—</div>
+      <p class="sub" id="qtySub">Enter entry and stop loss to size the trade.</p>
+      <div class="stats" id="stats"></div>
+      <div class="ladder" id="ladder"></div>
+      <div class="warn" id="warn"></div>
+    </section>
+    <aside class="panel aside">
+      <div class="psych">
+        <h2>Before you click buy or sell</h2>
+        <ul id="psych"></ul>
+        <div class="ok" id="psychOk" hidden>Checklist done. Execute the plan, then let the stop do its job.</div>
+      </div>
+      <div class="acts">
+        <button type="button" class="btn primary" id="copy">Copy trade summary</button>
+      </div>
+    </aside>
+  </div>
+
+  <details class="how">
+    <summary>How it calculates</summary>
+    <p>Risk amount = capital × risk %. Loss per unit = |entry − stop| + fee × (entry + stop), so both entry and exit fees are covered.
+    Quantity = risk amount ÷ loss per unit. Position size = quantity × entry. Margin = position size ÷ leverage.
+    If the margin needed is more than your capital, the size is capped at capital × leverage and the real risk is shown.
+    Liquidation is an estimate for isolated margin with about 0.5% maintenance margin. Check the exact figure on your exchange before you place the order.
+    Leverage doesn't change your risk. It only changes how much margin the position locks up and how close liquidation is.</p>
+    <p><strong>CFD / Forex mode:</strong> loss per unit = (|entry − stop| + spread × pip size) × conversion rate + commission ÷ contract size.
+    Lots = risk amount ÷ loss per unit ÷ contract size, rounded down to your broker's lot step, so the real risk is never more than you chose.
+    Pip value per lot = contract size × pip size × conversion rate. Margin = lots × contract size × entry × conversion rate ÷ leverage.
+    CFD brokers close positions by account margin level, not a liquidation price, so the calculator shows your margin level at the stop and warns if it falls below the broker's stop-out level.
+    It assumes this is your only open position.</p>
+  </details>
+  <footer>
+    <div>Risk Desk · Position size calculator. For planning only, not financial advice.</div>
+    <nav class="social" aria-label="Connect">
+      <span>Connect</span>
+      <a class="li" href="https://www.linkedin.com/in/cyrus-baruc/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="fb" href="https://www.facebook.com/cyrusbaruc" target="_blank" rel="noopener">Facebook</a>
+    </nav>
+  </footer>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const ids = ['capital','riskPct','entry','stop','lev','tp','fee','acct','inst','cs','pip','spread','comm','step','so','rateMode','rate'];
+const cfdBase = {acct:'USD',cs:'100000',pip:'0.0001',spread:'1',comm:'7',step:'0.01',so:'50',rateMode:'same',rate:'1'};
+const samples = {
+  crypto:{ long:{capital:'1000',riskPct:'1',entry:'100',stop:'97',lev:'10',tp:'109',fee:'0.05'},
+           short:{capital:'1000',riskPct:'1',entry:'100',stop:'103',lev:'10',tp:'91',fee:'0.05'} },
+  cfd:{ long:{...cfdBase,inst:'fx',capital:'1000',riskPct:'1',entry:'1.0850',stop:'1.0820',lev:'30',tp:'1.0940'},
+        short:{...cfdBase,inst:'fx',capital:'1000',riskPct:'1',entry:'1.0850',stop:'1.0880',lev:'30',tp:'1.0760'} }
+};
+const blank = {crypto:{capital:'1000',riskPct:'1',entry:'',stop:'',lev:'10',tp:'',fee:'0.05'},
+               cfd:{...cfdBase,inst:'fx',capital:'1000',riskPct:'1',entry:'',stop:'',lev:'30',tp:''}};
+const presets = {
+  fx:{cs:'100000',pip:'0.0001',spread:'1',rateMode:'same',lev:'1:30 typical for majors'},
+  jpy:{cs:'100000',pip:'0.01',spread:'1.2',rateMode:'inv',lev:'1:30 typical for majors'},
+  gold:{cs:'100',pip:'0.1',spread:'3',rateMode:'same',lev:'1:20 typical'},
+  index:{cs:'1',pip:'1',spread:'2',rateMode:'same',lev:'1:20 typical'},
+  oil:{cs:'1000',pip:'0.01',spread:'3',rateMode:'same',lev:'1:10 typical'},
+  stock:{cs:'1',pip:'0.01',spread:'2',rateMode:'same',lev:'1:5 typical'},
+  custom:null
+};
+let side = 'long', mode = 'crypto';
+const setSide = v => { side = v === 'short' ? 'short' : 'long'; document.querySelectorAll('#side button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.s===side))); };
+const setMode = v => {
+  mode = v === 'cfd' ? 'cfd' : 'crypto';
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m===mode)));
+  $('cfdTop').hidden = $('cfdBox').hidden = mode !== 'cfd';
+  $('cryptoBox').hidden = mode === 'cfd';
+  $('levHint').hidden = mode !== 'cfd';
+};
+const MMR = 0.005;
+
+const quotes = [
+  ['Rule No. 1: Never lose money. Rule No. 2: Never forget rule No. 1.','Warren Buffett'],
+  ['Protect the capital first. Profits come to those who are still in the game.','Trading rule'],
+  ['Decide what you can lose before you think about what you can win.','Trading rule'],
+  ['A stop loss is not a failure. It is the price of finding out you were wrong.','Trading rule'],
+  ['Small losses are tuition. Big losses end the class.','Trading rule'],
+  ['Size the trade from the stop, never from the hope.','Trading rule'],
+  ['Leverage changes how fast you get there, not where your stop is.','Trading rule'],
+  ['No setup, no trade. Cash is a position too.','Trading rule']
+];
+let qi = Math.floor(Math.random()*quotes.length);
+const showQuote = () => {
+  const q = $('qText'); q.textContent = quotes[qi][0]; $('qBy').textContent = '— ' + quotes[qi][1];
+  $('qCount').textContent = (qi+1) + ' / ' + quotes.length;
+  q.classList.remove('fade'); void q.offsetWidth; q.classList.add('fade');
+};
+const stepQuote = d => { qi = (qi + d + quotes.length) % quotes.length; showQuote(); };
+$('qNext').addEventListener('click', ()=>{ stepQuote(1); restartRotate(); });
+$('qPrev').addEventListener('click', ()=>{ stepQuote(-1); restartRotate(); });
+let qTimer = null;
+const restartRotate = () => { clearInterval(qTimer); qTimer = setInterval(()=>stepQuote(1), 15000); };
+showQuote(); restartRotate();
+$('wm').innerHTML = Array(160).fill('<span>RISK FIRST</span>').join('');
+
+const psychItems = [
+  'This trade matches my plan and setup. It is not FOMO.',
+  'I am not trying to win back the last loss (no revenge trading).',
+  'My stop is placed at the technical level, and I will not move it further away.',
+  '<span id="psychRisk">I accept losing the risk amount</span> if I am wrong.',
+  'I am calm, rested and not trading out of boredom.'
+];
+$('psych').innerHTML = psychItems.map((t,i)=>`<li><input type="checkbox" id="ps${i}"><label for="ps${i}" style="margin:0;font-weight:400">${t}</label></li>`).join('');
+$('psych').addEventListener('change', ()=>{ $('psychOk').hidden = ![...document.querySelectorAll('#psych input')].every(c=>c.checked); });
+
+const riskPresets = [0.5,1,2,3];
+const levSets = {crypto:[3,5,10,20,50], cfd:[5,10,20,30,100]};
+$('riskChips').innerHTML = riskPresets.map(v=>`<button type="button" data-v="${v}">${v}%</button>`).join('');
+const drawLevChips = () => { $('levChips').innerHTML = levSets[mode].map(v=>`<button type="button" data-v="${v}">${mode==='cfd'?'1:'+v:v+'×'}</button>`).join(''); };
+
+const decs = s => { const p = String(s).split('.'); return p[1] ? p[1].length : 0; };
+const fmt = (n, d=2) => Number.isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}) : '—';
+const qtyFmt = q => { if(!Number.isFinite(q)) return '—'; const d = q>=1000?0:q>=100?1:q>=1?3:q>=0.01?4:6; return fmt(q,d); };
+const esc = t => String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function setVals(o, m){ setMode(m); drawLevChips(); setSide(o.side || side); ids.forEach(k=>{ if(k in o) $(k).value = o[k]; else if($(k).tagName!=='SELECT') $(k).value=''; }); applyRateMode(); calc(); }
+function applyPreset(){
+  const p = presets[$('inst').value]; if(p){ ['cs','pip','spread'].forEach(k=>$(k).value=p[k]); $('rateMode').value=p.rateMode; }
+  applyRateMode(); calc();
+}
+function applyRateMode(){
+  const m = $('rateMode').value;
+  $('rateWrap').hidden = m !== 'custom';
+  const cur = ($('acct').value||'USD').toUpperCase();
+  $('rateHint').textContent = m==='same' ? `1 unit of the price currency = 1 ${cur}.` : m==='inv' ? `Converted at 1 ÷ entry price, e.g. JPY profit → ${cur}.` : `Enter how many ${cur} one unit of the price currency is worth (e.g. GBP → USD ≈ 1.27).`;
+  const p = presets[$('inst').value]; $('levHint').textContent = p ? 'Leverage ' + p.lev + '. Retail limits vary by regulator.' : 'Use the leverage your broker gives this instrument.';
+}
+// Privacy: nothing is stored or sent. Inputs live only in this page while it is open.
+try{ localStorage.removeItem('rr-calc-v1'); }catch(e){}
+
+let summary = '';
+
+function calc(){
+  const raw = {}; ids.forEach(k=>raw[k]=$(k).value.trim());
+  const n = k => parseFloat(raw[k]);
+  const cfd = mode === 'cfd';
+  const cur = cfd ? esc((raw.acct||'USD').toUpperCase()) : 'USDT';
+  document.querySelectorAll('.cur').forEach(e=>e.textContent=cur.replace(/&\w+;/g,''));
+  const cap=n('capital'), rp=n('riskPct'), E=n('entry'), S=n('stop'), L=Math.max(1,n('lev')||1), T=n('tp');
+  const pd = Math.max(decs(raw.entry), decs(raw.stop), cfd ? decs(raw.pip) : 2, 2);
+  document.querySelectorAll('#riskChips button').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.v===rp)));
+  document.querySelectorAll('#levChips button').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.v===L)));
+
+  const warn = [];
+  const dirEl = $('dir');
+  const long = side === 'long';
+  dirEl.textContent = long ? 'Long' : 'Short'; dirEl.className = 'dir' + (long?'':' short');
+  $('stop').placeholder = long ? 'below entry' : 'above entry';
+  const wrongSide = E>0 && S>0 && (long ? S>=E : S<=E);
+  const cs=n('cs'), pip=n('pip'), step=n('step')>0?n('step'):0.01, so=n('so')||0, comm=n('comm')||0, spr=(n('spread')||0)*(pip||0);
+  const rate = raw.rateMode==='same' ? 1 : raw.rateMode==='inv' ? 1/E : n('rate');
+  const cfdOk = !cfd || (cs>0 && pip>0 && rate>0);
+  if(!(cap>0 && rp>0 && E>0 && S>0) || wrongSide || !cfdOk){
+    $('qty').textContent='—'; $('stats').innerHTML=''; $('ladder').innerHTML='';
+    $('qtySub').textContent = wrongSide ? (long ? 'For a long, the stop loss must be below entry. Switch to Short or fix the stop.' : 'For a short, the stop loss must be above entry. Switch to Long or fix the stop.')
+      : !cfdOk ? 'Enter contract size, pip size and a conversion rate.' : 'Enter capital, risk %, entry and stop loss to size the trade.';
+    $('warn').textContent=''; summary=''; return;
+  }
+
+  const riskAmt = cap * rp/100;
+  const stopPct = Math.abs(E-S)/E*100;
+  let tpOk = T>0, rr=null, profit=null;
+  if(tpOk && ((long && T<=E) || (!long && T>=E))){ tpOk=false; warn.push('Take profit is on the wrong side of entry for a ' + (long?'long':'short') + '.'); }
+  let stats, sub, realRisk, margin, notional, ladderExtra = null, summaryLines;
+
+  if(!cfd){
+    const f=(n('fee')||0)/100;
+    const lossPU = Math.abs(E-S) + f*(E+S);
+    let qty = riskAmt / lossPU; notional = qty*E; margin = notional/L; let capped=false;
+    if(margin > cap){ capped = true; notional = cap*L; qty = notional/E; margin = cap; }
+    realRisk = qty*lossPU;
+    const minLev = (riskAmt/lossPU*E)/cap;
+    const liq = long ? E*(1 - 1/L + MMR) : E*(1 + 1/L - MMR);
+    const liqBeforeStop = long ? liq >= S : liq <= S;
+    if(tpOk){ const g = Math.abs(T-E) - f*(E+T); rr = g/lossPU; profit = qty*g; }
+    sub = `${fmt(margin/cap*100,1)}% of capital · controls a ${fmt(notional,2)} ${cur} position (${qtyFmt(qty)} coins/contracts at ${fmt(E,pd)})`;
+    stats = [
+      ['Position size', fmt(notional,2)+' '+cur, `${qtyFmt(qty)} units · ${fmt(L,0)}× leverage`, ''],
+      ['Risk if stopped', fmt(realRisk,2)+' '+cur, `${fmt(realRisk/cap*100,2)}% of capital`, 'risk'],
+      ['Stop distance', fmt(stopPct,2)+'%', `${fmt(Math.abs(E-S),pd)} per unit`, ''],
+      ['Min leverage needed', fmt(Math.max(1,minLev),1)+'×', 'to open full size', ''],
+      ['Reward : risk', tpOk ? '1 : '+fmt(rr,2) : '—', tpOk ? 'net of fees' : 'add a take profit', tpOk && rr>=2 ? 'gain' : ''],
+      ['Profit at TP', tpOk ? fmt(profit,2)+' '+cur : '—', tpOk ? `${fmt(profit/cap*100,2)}% of capital` : '', tpOk ? 'gain' : ''],
+      ['Est. liquidation', fmt(liq,pd), 'isolated, approx.', liqBeforeStop ? 'risk' : ''],
+      ['Fees (round trip)', fmt(qty*f*(E+S),2)+' '+cur, 'if stopped out', '']
+    ];
+    if(capped) warn.push(`Not enough margin at ${fmt(L,0)}×. Size is capped at capital × leverage, so you’re risking ${fmt(realRisk,2)} ${cur}, not ${fmt(riskAmt,2)}. Raise leverage to at least ${fmt(minLev,1)}×, or accept the smaller size.`);
+    if(liqBeforeStop) warn.push(`Liquidation (~${fmt(liq,pd)}) comes before your stop (${fmt(S,pd)}). Lower the leverage so the stop is hit first.`);
+    ladderExtra = {p:liq,l:'Liq'};
+    summaryLines = [`Size: ${fmt(notional,2)} ${cur} (${qtyFmt(qty)} units) | Leverage ${fmt(L,0)}× | Margin ${fmt(margin,2)} ${cur}`, `Est. liq: ${fmt(liq,pd)}`];
+  } else {
+    const lossPU = (Math.abs(E-S) + spr)*rate + comm/cs;
+    const lotDec = Math.max(decs(String(step)), 0);
+    const floorLots = x => Math.floor(x/step + 1e-9)*step;
+    const lotsIdeal = riskAmt/lossPU/cs;
+    let lots = floorLots(lotsIdeal), capped=false, tooSmall=false;
+    const perLotNotional = cs*E*rate;
+    const maxLots = floorLots(cap*L/perLotNotional);
+    if(lots > maxLots){ lots = maxLots; capped = true; }
+    if(lots < step){ lots = step; tooSmall = true; }
+    const units = lots*cs;
+    notional = lots*perLotNotional; margin = notional/L; realRisk = units*lossPU;
+    const pipLot = cs*pip*rate, pipPos = lots*pipLot, stopPips = Math.abs(E-S)/pip;
+    const ml = margin>0 ? (cap - realRisk)/margin*100 : Infinity;
+    const costs = units*spr*rate + comm*lots;
+    if(tpOk){ const g = (Math.abs(T-E) - spr)*rate - comm/cs; rr = g/lossPU; profit = units*g; }
+    sub = `Trade ${fmt(lots,lotDec)} lots (${qtyFmt(units)} units) · controls a ${fmt(notional,2)} ${cur} position · ${fmt(margin/cap*100,1)}% of capital`;
+    stats = [
+      ['Lot size', fmt(lots,lotDec)+' lots', `${qtyFmt(units)} units · 1:${fmt(L,0)}`, ''],
+      ['Risk if stopped', fmt(realRisk,2)+' '+cur, `${fmt(realRisk/cap*100,2)}% of capital`, 'risk'],
+      ['Stop distance', fmt(stopPips,1)+' pips', `${fmt(stopPct,2)}% from entry`, ''],
+      ['Pip value', fmt(pipPos,2)+' '+cur, `${fmt(pipLot,2)} ${cur} per lot`, ''],
+      ['Reward : risk', tpOk ? '1 : '+fmt(rr,2) : '—', tpOk ? 'net of spread & commission' : 'add a take profit', tpOk && rr>=2 ? 'gain' : ''],
+      ['Profit at TP', tpOk ? fmt(profit,2)+' '+cur : '—', tpOk ? `${fmt(profit/cap*100,2)}% of capital` : '', tpOk ? 'gain' : ''],
+      ['Margin level at stop', Number.isFinite(ml) ? fmt(ml,0)+'%' : '—', `stop-out at ${fmt(so,0)}%`, ml < so*2 ? 'risk' : ''],
+      ['Spread + commission', fmt(costs,2)+' '+cur, 'round trip', '']
+    ];
+    if(tooSmall) warn.push(`Your risk is too small for the minimum lot. ${fmt(step,lotDec)} lots risks ${fmt(realRisk,2)} ${cur} (${fmt(realRisk/cap*100,2)}%), more than you chose. Skip the trade or accept the higher risk.`);
+    else if(capped) warn.push(`Not enough margin at 1:${fmt(L,0)}. Size is capped at ${fmt(lots,lotDec)} lots, so you’re risking ${fmt(realRisk,2)} ${cur}, not ${fmt(riskAmt,2)}.`);
+    if(ml < so) warn.push(`At your stop, margin level would be about ${fmt(ml,0)}%, below the ${fmt(so,0)}% stop-out. The broker could close you before your stop. Lower the size or use more capital.`);
+    else if(ml < so*2) warn.push(`Margin level at your stop would be about ${fmt(ml,0)}%, close to the ${fmt(so,0)}% stop-out. Other open trades or swap could push you over.`);
+    warn.push(`Holding overnight adds swap (financing), which isn't included.`);
+    summaryLines = [`Size: ${fmt(lots,lotDec)} lots (${qtyFmt(units)} units) | Leverage 1:${fmt(L,0)} | Margin ${fmt(margin,2)} ${cur}`, `Stop: ${fmt(stopPips,1)} pips | Pip value ${fmt(pipPos,2)} ${cur}`];
+  }
+
+  $('qty').textContent = fmt(margin,2) + ' ' + cur.replace(/&\w+;/g,'');
+  $('qtySub').innerHTML = sub;
+  $('stats').innerHTML = stats.map(([k,v,s,c])=>`<div class="stat ${c}"><small>${k}</small><b>${v}</b><small>${s}</small></div>`).join('');
+  if(tpOk && rr<1.5) warn.push(`Reward : risk is only 1 : ${fmt(rr,2)}. Many traders skip trades under 1 : 2.`);
+  if(rp>3) warn.push(`Risking ${fmt(rp,1)}% per trade is aggressive. A losing streak of 10 would cost about ${fmt((1-Math.pow(1-rp/100,10))*100,0)}% of capital.`);
+  $('warn').innerHTML = warn.map(w=>`<div>${w}</div>`).join('<div style="height:6px"></div>');
+
+  // Price ladder
+  const pts = [{p:S,l:'SL',c:'var(--brick)'},{p:E,l:'Entry',c:'var(--ink)'}];
+  if(tpOk) pts.push({p:T,l:'TP',c:'var(--gain)'});
+  if(ladderExtra) pts.push({...ladderExtra,c:'var(--mute)'});
+  const lo = Math.min(...pts.map(x=>x.p)), hi = Math.max(...pts.map(x=>x.p)), span = (hi-lo)||1;
+  const pos = p => 4 + (p-lo)/span*92;
+  const seg = (a,b,c)=>`<div class="seg" style="left:${Math.min(pos(a),pos(b))}%;width:${Math.abs(pos(a)-pos(b))}%;background:${c}"></div>`;
+  pts.sort((a,b)=>a.p-b.p);
+  $('ladder').innerHTML = '<div class="track"></div>' + seg(E,S,'var(--brick)') + (tpOk?seg(E,T,'var(--gain)'):'') +
+    pts.map((x,i)=>`<div class="mk ${i%2?'low':''}" style="left:${pos(x.p)}%;color:${x.c}">${i%2?'<i></i>':''}<b>${x.l}</b><br>${fmt(x.p,pd)}${i%2?'':'<i></i>'}</div>`).join('');
+
+  const plain = cur.replace(/&\w+;/g,'');
+  $('psychRisk').textContent = `I accept losing ${fmt(realRisk,2)} ${plain}`;
+  summary = [
+    `${long?'LONG':'SHORT'} @ ${fmt(E,pd)} | SL ${fmt(S,pd)} (${fmt(stopPct,2)}%)` + (tpOk?` | TP ${fmt(T,pd)}`:''),
+    summaryLines[0].replace(/&\w+;/g,''),
+    `Risk: ${fmt(realRisk,2)} ${plain} (${fmt(realRisk/cap*100,2)}%)` + (tpOk?` | R:R 1:${fmt(rr,2)} | Profit ${fmt(profit,2)} ${plain}`:''),
+    summaryLines[1].replace(/&\w+;/g,'')
+  ].join('\n');
+}
+
+ids.forEach(k=>{ const el=$(k); el.addEventListener(el.tagName==='SELECT'?'change':'input', calc); });
+$('inst').addEventListener('change', applyPreset);
+$('rateMode').addEventListener('change', ()=>{ $('inst').value = $('inst').value; applyRateMode(); calc(); });
+$('acct').addEventListener('input', applyRateMode);
+$('riskChips').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ $('riskPct').value=b.dataset.v; calc(); }});
+$('levChips').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ $('lev').value=b.dataset.v; calc(); }});
+$('reset').addEventListener('click', ()=>setVals({...blank[mode], side}, mode));
+$('sample').addEventListener('click', ()=>setVals({...samples[mode].long, side:'long'}, mode));
+$('sampleS').addEventListener('click', ()=>setVals({...samples[mode].short, side:'short'}, mode));
+$('side').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ setSide(b.dataset.s); calc(); }});
+$('mode').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b && b.dataset.m!==mode){ const m=b.dataset.m; setVals({...samples[m][side], side}, m); }});
+$('form').addEventListener('submit', e=>e.preventDefault());
+$('copy').addEventListener('click', async ()=>{
+  const b=$('copy'); if(!summary){ b.textContent='Nothing to copy yet'; setTimeout(()=>b.textContent='Copy trade summary',1500); return; }
+  try{ await navigator.clipboard.writeText(summary); b.textContent='Copied'; }catch(e){ b.textContent='Copy blocked'; }
+  setTimeout(()=>b.textContent='Copy trade summary',1500);
+});
+setVals({...samples.crypto.long, side:'long'}, 'crypto');
+}
+</script>
+</body>
+</html>
