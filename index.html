@@ -52,7 +52,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button,.btn{font:500 14px inherit;font-family:inherit;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.side{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.side{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:18px}
 .side button{font:700 16px inherit;font-family:inherit;min-height:48px;border:0;background:var(--field);color:var(--mute);cursor:pointer}
 .side button[aria-pressed=true][data-s=long]{background:var(--gain);color:#fff}
 .side button[aria-pressed=true][data-s=short]{background:var(--brick);color:#fff}
@@ -162,7 +162,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
     <div class="intro">
       <div class="brand"><span class="logo">R</span>Risk Desk <small>Plan the trade, trade the plan</small></div>
       <h1>Position size calculator</h1>
-      <p class="lede">Size every trade from your technical stop loss so a loss costs only the risk you chose, costs included. For crypto perps, CFDs and forex.</p>
+      <p class="lede">Size every trade from your technical stop loss so a loss costs only the risk you chose, costs included. For crypto perps, OKX futures grid bots, CFDs and forex.</p>
       <div class="privacy" role="note">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor" opacity=".16"/><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div><strong>Privacy note</strong><span>Nothing is saved or sent. Everything runs in your browser and clears when you close or refresh the page.</span></div>
@@ -187,6 +187,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
       <div class="toggles">
       <div class="side mode" id="mode" role="group" aria-label="Market type">
         <button type="button" data-m="crypto" aria-pressed="true">Crypto</button>
+        <button type="button" data-m="grid" aria-pressed="false">Grid bot</button>
         <button type="button" data-m="cfd" aria-pressed="false">CFD / FX</button>
       </div>
       <div class="side" id="side" role="group" aria-label="Trade direction">
@@ -223,13 +224,38 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
         <div class="inp"><input id="riskPct" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div>
         <div class="chips" id="riskChips"></div>
       </div>
+      <div id="gridBox" hidden>
+        <div class="row2">
+          <div class="f">
+            <label for="lower">Lower price</label>
+            <div class="inp"><input id="lower" type="number" inputmode="decimal" min="0" step="any"></div>
+          </div>
+          <div class="f">
+            <label for="upper">Upper price</label>
+            <div class="inp"><input id="upper" type="number" inputmode="decimal" min="0" step="any"></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="f">
+            <label for="grids">Grid quantity</label>
+            <div class="inp"><input id="grids" type="number" inputmode="numeric" min="2" step="1"><span>grids</span></div>
+          </div>
+          <div class="f">
+            <label for="gmode">Grid mode</label>
+            <select id="gmode" class="sel">
+              <option value="arith">Arithmetic</option>
+              <option value="geo">Geometric</option>
+            </select>
+          </div>
+        </div>
+      </div>
       <div class="row2">
         <div class="f">
-          <label for="entry">Entry price</label>
+          <label for="entry" id="entryLbl">Entry price</label>
           <div class="inp"><input id="entry" type="number" inputmode="decimal" min="0" step="any"></div>
         </div>
         <div class="f">
-          <label for="stop" title="Technical stop loss">Stop loss</label>
+          <label for="stop" id="stopLbl" title="Technical stop loss">Stop loss</label>
           <div class="inp"><input id="stop" type="number" inputmode="decimal" min="0" step="any"></div>
         </div>
       </div>
@@ -239,7 +265,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
         <div class="chips" id="levChips"></div>
         <div class="hint" id="levHint" hidden></div>
       </div>
-      <div class="f">
+      <div class="f" id="tpBox">
         <label for="tp">Take profit <span style="color:var(--mute);font-weight:400">(optional)</span></label>
         <div class="inp"><input id="tp" type="number" inputmode="decimal" min="0" step="any"></div>
       </div>
@@ -247,7 +273,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
         <div class="f">
           <label for="fee">Fee per side</label>
           <div class="inp"><input id="fee" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div>
-          <div class="hint">Typical taker fee ≈ 0.05%</div>
+          <div class="hint" id="feeHint">Typical taker fee ≈ 0.05%</div>
         </div>
       </div>
       <div id="cfdBox" hidden>
@@ -302,7 +328,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
 
     <section class="panel slip" aria-live="polite">
       <span class="dir" id="dir">Long</span>
-      <div class="toplabel">Margin required · your money to open</div>
+      <div class="toplabel" id="topLbl">Margin required · your money to open</div>
       <div class="big" id="qty">—</div>
       <p class="sub" id="qtySub">Enter entry and stop loss to size the trade.</p>
       <div class="stats" id="stats"></div>
@@ -333,6 +359,10 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
     Pip value per lot = contract size × pip size × conversion rate. Margin = lots × contract size × entry × conversion rate ÷ leverage.
     CFD brokers close positions by account margin level, not a liquidation price, so the calculator shows your margin level at the stop and warns if it falls below the broker's stop-out level.
     It assumes this is your only open position.</p>
+    <p><strong>Grid bot mode (OKX futures grid):</strong> the range is split into equal grids (arithmetic) or equal % grids (geometric), with the same quantity per grid.
+    Long grid: grids above the current price are bought at the current price when the bot starts, and grids below are bought as price falls. A short grid is the mirror image.
+    Worst case is price running straight through the range to your stop with every grid filled. Loss per unit of grid quantity = Σ(|grid entry − stop| + fee × (grid entry + stop)).
+    Quantity per grid = risk amount ÷ that loss. Investment = quantity per grid × Σ grid entry prices ÷ leverage. Grid profits already earned are ignored, so the real loss is usually a little smaller.</p>
   </details>
   <footer>
     <div>Risk Desk · Position size calculator. For planning only, not financial advice.</div>
@@ -347,15 +377,18 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-
 <script>
 {
 const $ = id => document.getElementById(id);
-const ids = ['capital','riskPct','entry','stop','lev','tp','fee','acct','inst','cs','pip','spread','comm','step','so','rateMode','rate'];
+const ids = ['capital','riskPct','entry','stop','lev','tp','fee','acct','inst','cs','pip','spread','comm','step','so','rateMode','rate','lower','upper','grids','gmode'];
 const cfdBase = {acct:'USD',cs:'100000',pip:'0.0001',spread:'1',comm:'7',step:'0.01',so:'50',rateMode:'same',rate:'1'};
 const samples = {
   crypto:{ long:{capital:'1000',riskPct:'1',entry:'100',stop:'97',lev:'10',tp:'109',fee:'0.05'},
            short:{capital:'1000',riskPct:'1',entry:'100',stop:'103',lev:'10',tp:'91',fee:'0.05'} },
+  grid:{ long:{capital:'1000',riskPct:'1',entry:'100',lower:'90',upper:'110',grids:'20',gmode:'arith',stop:'87',lev:'5',fee:'0.02'},
+         short:{capital:'1000',riskPct:'1',entry:'100',lower:'90',upper:'110',grids:'20',gmode:'arith',stop:'113',lev:'5',fee:'0.02'} },
   cfd:{ long:{...cfdBase,inst:'fx',capital:'1000',riskPct:'1',entry:'1.0850',stop:'1.0820',lev:'30',tp:'1.0940'},
         short:{...cfdBase,inst:'fx',capital:'1000',riskPct:'1',entry:'1.0850',stop:'1.0880',lev:'30',tp:'1.0760'} }
 };
 const blank = {crypto:{capital:'1000',riskPct:'1',entry:'',stop:'',lev:'10',tp:'',fee:'0.05'},
+               grid:{capital:'1000',riskPct:'1',entry:'',stop:'',lower:'',upper:'',grids:'20',gmode:'arith',lev:'5',fee:'0.02'},
                cfd:{...cfdBase,inst:'fx',capital:'1000',riskPct:'1',entry:'',stop:'',lev:'30',tp:''}};
 const presets = {
   fx:{cs:'100000',pip:'0.0001',spread:'1',rateMode:'same',lev:'1:30 typical for majors'},
@@ -369,11 +402,17 @@ const presets = {
 let side = 'long', mode = 'crypto';
 const setSide = v => { side = v === 'short' ? 'short' : 'long'; document.querySelectorAll('#side button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.s===side))); };
 const setMode = v => {
-  mode = v === 'cfd' ? 'cfd' : 'crypto';
+  mode = v === 'cfd' ? 'cfd' : v === 'grid' ? 'grid' : 'crypto';
+  const g = mode === 'grid';
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m===mode)));
   $('cfdTop').hidden = $('cfdBox').hidden = mode !== 'cfd';
   $('cryptoBox').hidden = mode === 'cfd';
   $('levHint').hidden = mode !== 'cfd';
+  $('gridBox').hidden = !g;
+  $('tpBox').hidden = g;
+  $('entryLbl').textContent = g ? 'Current price' : 'Entry price';
+  $('feeHint').textContent = g ? 'Grid orders are limit (maker) orders, ≈ 0.02% on OKX' : 'Typical taker fee ≈ 0.05%';
+  $('topLbl').textContent = g ? 'Investment · enter this in the OKX bot' : 'Margin required · your money to open';
 };
 const MMR = 0.005;
 
@@ -412,7 +451,7 @@ $('psych').innerHTML = psychItems.map((t,i)=>`<li><input type="checkbox" id="ps$
 $('psych').addEventListener('change', ()=>{ $('psychOk').hidden = ![...document.querySelectorAll('#psych input')].every(c=>c.checked); });
 
 const riskPresets = [0.5,1,2,3];
-const levSets = {crypto:[3,5,10,20,50], cfd:[5,10,20,30,100]};
+const levSets = {crypto:[3,5,10,20,50], grid:[2,3,5,10,20], cfd:[5,10,20,30,100]};
 $('riskChips').innerHTML = riskPresets.map(v=>`<button type="button" data-v="${v}">${v}%</button>`).join('');
 const drawLevChips = () => { $('levChips').innerHTML = levSets[mode].map(v=>`<button type="button" data-v="${v}">${mode==='cfd'?'1:'+v:v+'×'}</button>`).join(''); };
 
@@ -441,11 +480,12 @@ let summary = '';
 function calc(){
   const raw = {}; ids.forEach(k=>raw[k]=$(k).value.trim());
   const n = k => parseFloat(raw[k]);
-  const cfd = mode === 'cfd';
+  const cfd = mode === 'cfd', grid = mode === 'grid';
   const cur = cfd ? esc((raw.acct||'USD').toUpperCase()) : 'USDT';
   document.querySelectorAll('.cur').forEach(e=>e.textContent=cur.replace(/&\w+;/g,''));
-  const cap=n('capital'), rp=n('riskPct'), E=n('entry'), S=n('stop'), L=Math.max(1,n('lev')||1), T=n('tp');
-  const pd = Math.max(decs(raw.entry), decs(raw.stop), cfd ? decs(raw.pip) : 2, 2);
+  const cap=n('capital'), rp=n('riskPct'), E=n('entry'), S=n('stop'), L=Math.max(1,n('lev')||1), T=grid ? NaN : n('tp');
+  const lowP=n('lower'), upP=n('upper'), N=Math.round(n('grids'));
+  const pd = Math.max(decs(raw.entry), decs(raw.stop), cfd ? decs(raw.pip) : 2, grid ? Math.max(decs(raw.lower), decs(raw.upper)) : 2, 2);
   document.querySelectorAll('#riskChips button').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.v===rp)));
   document.querySelectorAll('#levChips button').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.v===L)));
 
@@ -453,14 +493,23 @@ function calc(){
   const dirEl = $('dir');
   const long = side === 'long';
   dirEl.textContent = long ? 'Long' : 'Short'; dirEl.className = 'dir' + (long?'':' short');
-  $('stop').placeholder = long ? 'below entry' : 'above entry';
+  $('stop').placeholder = grid ? (long ? 'below lower price' : 'above upper price') : (long ? 'below entry' : 'above entry');
+  $('stopLbl').textContent = grid ? 'Bot stop loss' : 'Stop loss';
   const wrongSide = E>0 && S>0 && (long ? S>=E : S<=E);
+  let gridErr = '';
+  if(grid){
+    if(!(lowP>0 && upP>0)) gridErr = 'Enter the lower and upper price of the grid range.';
+    else if(upP <= lowP) gridErr = 'Upper price must be above the lower price.';
+    else if(!(N>=2)) gridErr = 'Grid quantity must be at least 2.';
+    else if(S>0 && long && S >= lowP) gridErr = 'For a long grid, put the stop loss below the lower price, or the bot stops while grids are still open.';
+    else if(S>0 && !long && S <= upP) gridErr = 'For a short grid, put the stop loss above the upper price, or the bot stops while grids are still open.';
+  }
   const cs=n('cs'), pip=n('pip'), step=n('step')>0?n('step'):0.01, so=n('so')||0, comm=n('comm')||0, spr=(n('spread')||0)*(pip||0);
   const rate = raw.rateMode==='same' ? 1 : raw.rateMode==='inv' ? 1/E : n('rate');
   const cfdOk = !cfd || (cs>0 && pip>0 && rate>0);
-  if(!(cap>0 && rp>0 && E>0 && S>0) || wrongSide || !cfdOk){
+  if(!(cap>0 && rp>0 && E>0 && S>0) || wrongSide || !cfdOk || gridErr){
     $('qty').textContent='—'; $('stats').innerHTML=''; $('ladder').innerHTML='';
-    $('qtySub').textContent = wrongSide ? (long ? 'For a long, the stop loss must be below entry. Switch to Short or fix the stop.' : 'For a short, the stop loss must be above entry. Switch to Long or fix the stop.')
+    $('qtySub').textContent = gridErr ? gridErr : wrongSide ? (long ? 'For a long, the stop loss must be below entry. Switch to Short or fix the stop.' : 'For a short, the stop loss must be above entry. Switch to Long or fix the stop.')
       : !cfdOk ? 'Enter contract size, pip size and a conversion rate.' : 'Enter capital, risk %, entry and stop loss to size the trade.';
     $('warn').textContent=''; summary=''; return;
   }
@@ -471,7 +520,48 @@ function calc(){
   if(tpOk && ((long && T<=E) || (!long && T>=E))){ tpOk=false; warn.push('Take profit is on the wrong side of entry for a ' + (long?'long':'short') + '.'); }
   let stats, sub, realRisk, margin, notional, ladderExtra = null, summaryLines;
 
-  if(!cfd){
+  if(grid){
+    const f=(n('fee')||0)/100, geo = raw.gmode === 'geo';
+    const ratio = Math.pow(upP/lowP, 1/N), stepA = (upP-lowP)/N;
+    const lv = Array.from({length:N+1}, (_,i)=> geo ? lowP*Math.pow(ratio,i) : lowP + stepA*i);
+    // Entry price of each grid's position at full fill (worst case, price runs through the range to the stop)
+    const entries = [];
+    let minPct = Infinity, maxPct = -Infinity;
+    for(let i=0;i<N;i++){
+      const lo=lv[i], hi=lv[i+1];
+      entries.push(long ? (hi > E ? Math.min(E, hi) : lo) : (lo < E ? Math.max(E, lo) : hi));
+      const pct = ((hi-lo) - f*(lo+hi))/lo*100; minPct=Math.min(minPct,pct); maxPct=Math.max(maxPct,pct);
+    }
+    const sumE = entries.reduce((a,b)=>a+b,0), avgE = sumE/N;
+    const lossPQ = entries.reduce((a,e)=>a + Math.abs(e-S) + f*(e+S), 0);
+    let q = riskAmt / lossPQ, capped = false;
+    notional = q*sumE; margin = notional/L;
+    if(margin > cap){ capped = true; margin = cap; notional = cap*L; q = notional/sumE; }
+    realRisk = q*lossPQ;
+    const Q = q*N;
+    const liq = long ? (Q*avgE - margin)/(Q*(1-MMR)) : (margin + Q*avgE)/(Q*(1+MMR));
+    const liqBeforeStop = long ? liq >= S : liq <= S;
+    const minLev = (riskAmt/lossPQ*sumE)/cap;
+    const stopFromAvg = Math.abs(avgE-S)/avgE*100;
+    sub = `${fmt(margin/cap*100,1)}% of capital · ${N} grids × ${qtyFmt(q)} coins per grid · ${long?'Long':'Short'} ${fmt(L,0)}× · full position ${fmt(notional,2)} ${cur}`;
+    stats = [
+      ['Qty per grid', qtyFmt(q)+' coins', 'match OKX "Qty per grid"', ''],
+      ['Risk if stopped', fmt(realRisk,2)+' '+cur, `${fmt(realRisk/cap*100,2)}% of capital`, 'risk'],
+      ['Avg entry', fmt(avgE,pd), `all grids filled · stop ${fmt(stopFromAvg,2)}% away`, ''],
+      ['Min leverage needed', fmt(Math.max(1,minLev),1)+'×', 'to open full size', ''],
+      ['Full position', fmt(notional,2)+' '+cur, `${qtyFmt(Q)} coins, all grids filled`, ''],
+      ['Profit per grid', `${fmt(minPct,2)}–${fmt(maxPct,2)}%`, 'net of fees', minPct<=0 ? 'risk' : ''],
+      ['Est. liquidation', liq>0 ? fmt(liq,pd) : 'none', 'at full fill, approx.', liqBeforeStop ? 'risk' : ''],
+      ['Fees at stop', fmt(q*entries.reduce((a,e)=>a+f*(e+S),0),2)+' '+cur, 'entry + exit, all grids', '']
+    ];
+    if(capped) warn.push(`Not enough capital at ${fmt(L,0)}×. Investment is capped at ${fmt(cap,2)} ${cur}, so you’re risking ${fmt(realRisk,2)} ${cur}, not ${fmt(riskAmt,2)}. Raise leverage to at least ${fmt(minLev,1)}×, or accept the smaller size.`);
+    if(liqBeforeStop) warn.push(`Liquidation (~${fmt(liq,pd)}) comes before your stop (${fmt(S,pd)}). Lower the leverage so the stop is hit first.`);
+    if(minPct<=0) warn.push(`Grids are too tight: fees eat the profit on some grids. Use fewer grids or a wider range.`);
+    if(E<lowP || E>upP) warn.push(`Current price is outside the grid range, so OKX may build the position differently from this estimate.`);
+    warn.push(`On OKX, set ${fmt(S,pd)} as the bot's stop-loss price (Advanced settings) and make sure the position is closed when the bot stops. Funding fees aren't included.`);
+    ladderExtra = {p:liq,l:'Liq'};
+    summaryLines = [`Range ${fmt(lowP,pd)}–${fmt(upP,pd)} | ${N} grids (${geo?'geometric':'arithmetic'}) | Qty/grid ${qtyFmt(q)}`, `Investment ${fmt(margin,2)} ${cur} | Leverage ${fmt(L,0)}× | Est. liq ${liq>0?fmt(liq,pd):'none'}`];
+  } else if(!cfd){
     const f=(n('fee')||0)/100;
     const lossPU = Math.abs(E-S) + f*(E+S);
     let qty = riskAmt / lossPU; notional = qty*E; margin = notional/L; let capped=false;
@@ -539,20 +629,23 @@ function calc(){
   $('warn').innerHTML = warn.map(w=>`<div>${w}</div>`).join('<div style="height:6px"></div>');
 
   // Price ladder
-  const pts = [{p:S,l:'SL',c:'var(--brick)'},{p:E,l:'Entry',c:'var(--ink)'}];
+  const pts = [{p:S,l:'SL',c:'var(--brick)'},{p:E,l:grid?'Now':'Entry',c:'var(--ink)'}];
+  if(grid) pts.push({p:lowP,l:'Low',c:'var(--gain)'},{p:upP,l:'High',c:'var(--gain)'});
   if(tpOk) pts.push({p:T,l:'TP',c:'var(--gain)'});
-  if(ladderExtra) pts.push({...ladderExtra,c:'var(--mute)'});
+  if(ladderExtra && ladderExtra.p>0) pts.push({...ladderExtra,c:'var(--mute)'});
   const lo = Math.min(...pts.map(x=>x.p)), hi = Math.max(...pts.map(x=>x.p)), span = (hi-lo)||1;
   const pos = p => 4 + (p-lo)/span*92;
   const seg = (a,b,c)=>`<div class="seg" style="left:${Math.min(pos(a),pos(b))}%;width:${Math.abs(pos(a)-pos(b))}%;background:${c}"></div>`;
   pts.sort((a,b)=>a.p-b.p);
-  $('ladder').innerHTML = '<div class="track"></div>' + seg(E,S,'var(--brick)') + (tpOk?seg(E,T,'var(--gain)'):'') +
+  const segs = grid ? seg(S, long?lowP:upP, 'var(--brick)') + seg(lowP, upP, 'var(--gain)')
+                    : seg(E,S,'var(--brick)') + (tpOk?seg(E,T,'var(--gain)'):'');
+  $('ladder').innerHTML = '<div class="track"></div>' + segs +
     pts.map((x,i)=>`<div class="mk ${i%2?'low':''}" style="left:${pos(x.p)}%;color:${x.c}">${i%2?'<i></i>':''}<b>${x.l}</b><br>${fmt(x.p,pd)}${i%2?'':'<i></i>'}</div>`).join('');
 
   const plain = cur.replace(/&\w+;/g,'');
   $('psychRisk').textContent = `I accept losing ${fmt(realRisk,2)} ${plain}`;
   summary = [
-    `${long?'LONG':'SHORT'} @ ${fmt(E,pd)} | SL ${fmt(S,pd)} (${fmt(stopPct,2)}%)` + (tpOk?` | TP ${fmt(T,pd)}`:''),
+    `${grid?'OKX GRID ':''}${long?'LONG':'SHORT'} @ ${fmt(E,pd)}${grid?' (now)':''} | SL ${fmt(S,pd)} (${fmt(stopPct,2)}%)` + (tpOk?` | TP ${fmt(T,pd)}`:''),
     summaryLines[0].replace(/&\w+;/g,''),
     `Risk: ${fmt(realRisk,2)} ${plain} (${fmt(realRisk/cap*100,2)}%)` + (tpOk?` | R:R 1:${fmt(rr,2)} | Profit ${fmt(profit,2)} ${plain}`:''),
     summaryLines[1].replace(/&\w+;/g,'')
@@ -569,8 +662,7 @@ $('reset').addEventListener('click', ()=>setVals({...blank[mode], side}, mode));
 $('sample').addEventListener('click', ()=>setVals({...samples[mode].long, side:'long'}, mode));
 $('sampleS').addEventListener('click', ()=>setVals({...samples[mode].short, side:'short'}, mode));
 $('side').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ setSide(b.dataset.s); calc(); }});
-$('mode').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b && b.dataset.m!==mode){ const m=b.dataset.m; setVals({...samples[m][side], side}, m); }});
-$('form').addEventListener('submit', e=>e.preventDefault());
+$('mode').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b && b.dataset.m!==mode){ const m=b.dataset.m; setVals({...samples[m][side], side}, m); }});$('form').addEventListener('submit', e=>e.preventDefault());
 $('copy').addEventListener('click', async ()=>{
   const b=$('copy'); if(!summary){ b.textContent='Nothing to copy yet'; setTimeout(()=>b.textContent='Copy trade summary',1500); return; }
   try{ await navigator.clipboard.writeText(summary); b.textContent='Copied'; }catch(e){ b.textContent='Copy blocked'; }
